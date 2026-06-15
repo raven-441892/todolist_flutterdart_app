@@ -10,7 +10,6 @@ class NotificationService {
   static Future<void> init() async {
     tzdata.initializeTimeZones();
 
-    // Set local timezone to device's actual timezone
     final String timeZoneName = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(tz.getLocation(timeZoneName));
 
@@ -51,6 +50,16 @@ class NotificationService {
     }
     catch (e) {
       print('❌ Notification scheduling failed: $e');
+    }
+  }
+
+  static Future<void> cancelNotification(int id) async {
+    try {
+      await _plugin.cancel(id);
+      print('🔕 Notification cancelled: $id');
+    }
+    catch (e) {
+      print('❌ Notification cancellation failed: $e');
     }
   }
 }

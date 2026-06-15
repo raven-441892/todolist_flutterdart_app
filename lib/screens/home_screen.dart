@@ -27,7 +27,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final granted = await PermissionService.isNotificationGranted();
     setState(() => _notifGranted = granted);
 
-    // Show in-app banner if not granted yet
     if (!granted && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _showNotifBanner();
@@ -68,7 +67,6 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('To-Do App'),
         actions: [
-          // Bell icon shows grant state
           IconButton(
             icon: Icon(
               _notifGranted
@@ -85,48 +83,79 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
 
-      body: BlocBuilder<TaskBloc, TaskState>(
-        builder: (context, state) {
-          final List<Task> tasks =
-          state is TaskLoaded ? state.tasks : [];
+      body: Column(
+        children: [
+          Expanded(
+            child: BlocBuilder<TaskBloc, TaskState>(
+              builder: (context, state) {
+                final List<Task> tasks =
+                state is TaskLoaded ? state.tasks : [];
 
-          if (tasks.isEmpty) {
-            return const Center(child: Text('No tasks yet'));
-          }
+                if (tasks.isEmpty) {
+                  return const Center(child: Text('No tasks yet'));
+                }
 
-          return ListView.builder(
-            itemCount: tasks.length,
-            itemBuilder: (context, index) {
-              final task = tasks[index];
+                return ListView.builder(
+                  itemCount: tasks.length,
+                  itemBuilder: (context, index) {
+                    final task = tasks[index];
 
-              return ListTile(
-                title: Text(
-                  task.title,
+                    return ListTile(
+                      title: Text(
+                        task.title,
+                        style: TextStyle(
+                          decoration: task.isCompleted
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${DateFormat('dd MMM yyyy').format(task.date)}\n'
+                            '${task.startTime == null ? 'No start time' : DateFormat('hh:mm a').format(task.startTime!)}'
+                            ' — '
+                            '${task.endTime == null ? 'No end time' : DateFormat('hh:mm a').format(task.endTime!)}',
+                      ),
+                      trailing: Checkbox(
+                        value: task.isCompleted,
+                        onChanged: (_) {
+                          context.read<TaskBloc>().add(ToggleTaskEvent(index));
+                        },
+                      ),
+                      onLongPress: () {
+                        context.read<TaskBloc>().add(DeleteTaskEvent(index));
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+
+          // Hint banner: long press to delete
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.surfaceVariant,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Long press a task to delete it',
                   style: TextStyle(
-                    decoration: task.isCompleted
-                        ? TextDecoration.lineThrough
-                        : TextDecoration.none,
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                subtitle: Text(
-                  '${DateFormat('dd MMM yyyy').format(task.date)}\n'
-                      '${task.startTime == null ? 'No start time' : DateFormat('hh:mm a').format(task.startTime!)}'
-                      ' — '
-                      '${task.endTime == null ? 'No end time' : DateFormat('hh:mm a').format(task.endTime!)}',
-                ),
-                trailing: Checkbox(
-                  value: task.isCompleted,
-                  onChanged: (_) {
-                    context.read<TaskBloc>().add(ToggleTaskEvent(index));
-                  },
-                ),
-                onLongPress: () {
-                  context.read<TaskBloc>().add(DeleteTaskEvent(index));
-                },
-              );
-            },
-          );
-        },
+              ],
+            ),
+          ),
+        ],
       ),
 
       floatingActionButton: FloatingActionButton(

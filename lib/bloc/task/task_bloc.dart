@@ -20,27 +20,36 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
       if (task.startTime != null && task.startTime!.isAfter(DateTime.now())) {
         print('Scheduling notification...');
         NotificationService.scheduleNotification(
-          id: task.hashCode,
+          id: task.id,
           title: 'Task Reminder',
           body: task.title,
           scheduledTime: task.startTime!,
         );
       }
       else {
-        print('No notification: startTime=${task.startTime}'); // ADD THIS
+        print('No notification: startTime=${task.startTime}');
       }
     });
 
     on<DeleteTaskEvent>((event, emit) {
-      _tasks.removeAt(event.index);
+      final removed = _tasks.removeAt(event.index);
       emit(TaskLoaded(List.from(_tasks)));
+
+      // Cancel any pending notification for the deleted task
+      NotificationService.cancelNotification(removed.id);
     });
 
     on<ToggleTaskEvent>((event, emit) {
-      _tasks[event.index] = _tasks[event.index].copyWith(
+      final updated = _tasks[event.index].copyWith(
         isCompleted: !_tasks[event.index].isCompleted,
       );
+      _tasks[event.index] = updated;
       emit(TaskLoaded(List.from(_tasks)));
+
+      // If the task is now completed, cancel any pending reminder
+      if (updated.isCompleted) {
+        NotificationService.cancelNotification(updated.id);
+      }
     });
   }
 }
